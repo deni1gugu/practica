@@ -1,74 +1,118 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 import requests
-from PIL import Image, ImageTk
 
 class FurnitureApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("ООО 'Мебель' - Учет продукции")
-        self.root.geometry("800x500")
-        self.root.configure(bg="#f0f0f0")
+        self.root.title("ООО 'Мебель'")
+        self.root.geometry("850x550")
 
-        # 1. Логотип и заголовок
-        header_frame = tk.Frame(self.root, bg="#f0f0f0")
-        header_frame.pack(fill="x", pady=10)
-        
-        try:
-            # Путь к твоему логотипу в папке resources
-            img = Image.open("logo.png").resize((60, 60))
-            self.logo = ImageTk.PhotoImage(img)
-            tk.Label(header_frame, image=self.logo, bg="#f0f0f0").pack(side="left", padx=20)
-        except:
-            tk.Label(header_frame, text="[M]", font=("Arial", 24, "bold"), fg="#333").pack(side="left", padx=20)
+        # Таблица
+        columns = ("id", "title", "article_number", "total_production_time", "min_cost")
+        self.tree = ttk.Treeview(self.root, columns=columns, show="headings")
+        for col in columns: 
+            self.tree.heading(col, text=col.replace('_', ' ').title())
+            self.tree.column(col, width=120, anchor="center")
+        self.tree.pack(expand=True, fill="both", padx=10, pady=10)
 
-        tk.Label(header_frame, text="Список продукции", font=("Arial", 18, "bold"), bg="#f0f0f0").pack(side="left")
-
-        # 2. Таблица
-        style = ttk.Style()
-        style.configure("Treeview", rowheight=30, font=("Arial", 10))
-        style.configure("Treeview.Heading", font=("Arial", 11, "bold"))
-
-        self.tree = ttk.Treeview(self.root, columns=("ID", "Title", "Article", "Time"), show="headings")
-        self.tree.heading("ID", text="ID")
-        self.tree.heading("Title", text="Наименование")
-        self.tree.heading("Article", text="Артикул")
-        self.tree.heading("Time", text="Время производства (ч)")
-        
-        self.tree.column("ID", width=50, anchor="center")
-        self.tree.column("Title", width=350)
-        self.tree.column("Article", width=150, anchor="center")
-        self.tree.column("Time", width=150, anchor="center")
-        
-        self.tree.pack(expand=True, fill="both", padx=20, pady=20)
+        # Кнопки
+        btn_frame = tk.Frame(self.root)
+        btn_frame.pack(pady=10)
+        tk.Button(btn_frame, text="Добавить", command=self.open_form, bg="#67BA7D", fg="white").pack(side="left", padx=5)
+        tk.Button(btn_frame, text="Обновить", command=self.load_data).pack(side="left", padx=5)
 
         self.load_data()
 
     def load_data(self):
+        for i in self.tree.get_children(): self.tree.delete(i)
         try:
-            # Запрос к твоему бэкенду
-            response = requests.get("http://127.0.0.1:8000/products")
-            if response.status_code == 200:
-                data = response.json()
-                for item in data:
-                    self.tree.insert("", "end", values=(
-                        item["id"], 
-                        item["title"], 
-                        item.get("article_number", "—"), 
-                        item.get("total_production_time", 0)
-                    ))
-            else:
-                print(f"Ошибка сервера: {response.status_code}")
-        except Exception as e:
-            print(f"Ошибка подключения к бэкенду: {e}")
+            res = requests.get("http://127.0.0.1:8000/products")
+            for item in res.json():
+                self.tree.insert("", "end", values=(item["id"], item["title"], item["article_number"], item["total_production_time"], item["min_cost"]))
+        except: pass
+import tkinter as tk
+from tkinter import ttk, messagebox
+import requests
+
+class FurnitureApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("ООО 'Мебель'")
+        self.root.geometry("850x550")
+
+        columns = ("id", "title", "article_number", "total_production_time", "min_cost")
+        self.tree = ttk.Treeview(self.root, columns=columns, show="headings")
+        for col in columns: 
+            self.tree.heading(col, text=col.replace('_', ' ').title())
+            self.tree.column(col, width=120, anchor="center")
+        self.tree.pack(expand=True, fill="both", padx=10, pady=10)
+
+        btn_frame = tk.Frame(self.root)
+        btn_frame.pack(pady=10)
+        tk.Button(btn_frame, text="Добавить", command=self.open_form, bg="#67BA7D", fg="white").pack(side="left", padx=5)
+        tk.Button(btn_frame, text="Обновить", command=self.load_data).pack(side="left", padx=5)
+
+        self.load_data()
+
+    def load_data(self):
+        for i in self.tree.get_children(): self.tree.delete(i)
+        try:
+            res = requests.get("http://127.0.0.1:8000/products")
+            for item in res.json():
+                self.tree.insert("", "end", values=(item["id"], item["title"], item["article_number"], item["total_production_time"], item["min_cost"]))
+        except: pass
+
+    def open_form(self):
+        form = tk.Toplevel(self.root)
+        form.title("Новая продукция")
+        form.geometry("350x400")
+        
+        fields = {}
+        # Теперь 4 поля для ввода
+        for txt in ["title", "article_number", "min_cost", "production_time"]:
+            tk.Label(form, text=txt.replace('_', ' ').title() + ":").pack(pady=(5,0))
+            e = tk.Entry(form)
+            e.pack(pady=5)
+            fields[txt] = e
+
+        def save():
+            try:
+                payload = {
+                    "title": fields["title"].get(), 
+                    "articlenumber": int(fields["article_number"].get()), 
+                    "min_cost": float(fields["min_cost"].get()),
+                    "production_time": float(fields["production_time"].get()) # Отправляем время
+                }
+                res = requests.post("http://127.0.0.1:8000/products", json=payload)
+                if res.status_code == 200:
+                    messagebox.showinfo("Успех", "Товар и время производства добавлены!")
+                    form.destroy()
+                    self.load_data()
+                else:
+                    messagebox.showerror("Ошибка", "Сервер не смог сохранить данные")
+            except ValueError:
+                messagebox.showerror("Ошибка", "Артикул, цена и время должны быть числами!")
+
+        tk.Button(form, text="Сохранить", command=save, bg="#67BA7D", fg="white", width=15).pack(pady=20)
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    # Установка иконки окна (если есть icon.ico в папке)
-    try:
-        root.iconbitmap("resources/icon.ico")
-    except:
-        pass
+    root = tk.Tk(); app = FurnitureApp(root); root.mainloop()
+    def open_form(self):
+        form = tk.Toplevel(self.root)
+        form.geometry("300x300")
         
-    app = FurnitureApp(root)
-    root.mainloop()
+        fields = {}
+        for txt in ["title", "article_number", "min_cost"]:
+            tk.Label(form, text=txt).pack()
+            e = tk.Entry(form); e.pack(); fields[txt] = e
+
+        def save():
+            payload = {"title": fields["title"].get(), "articlenumber": int(fields["article_number"].get()), "min_cost": float(fields["min_cost"].get())}
+            requests.post("http://127.0.0.1:8000/products", json=payload)
+            form.destroy(); self.load_data()
+
+        tk.Button(form, text="Сохранить", command=save).pack(pady=10)
+
+if __name__ == "__main__":
+    root = tk.Tk(); app = FurnitureApp(root); root.mainloop()
